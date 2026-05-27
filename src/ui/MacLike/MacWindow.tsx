@@ -47,7 +47,7 @@ export default function MacWindow({
           style={{ x, y, width: w, height: h }}
           className={clsx(
             "absolute overflow-hidden rounded-2xl border bg-white shadow-lg will-change-transform",
-            className
+            className,
           )}
         >
           {children}

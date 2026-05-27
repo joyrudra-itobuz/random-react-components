@@ -11,7 +11,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 export type Rect = { x: number; y: number; w: number; h: number };
 
 type UseMacWindowOpts = {
-  containerRef: React.RefObject<HTMLDivElement>;
+  containerRef: React.RefObject<HTMLDivElement | null>;
   initialRect?: Rect;
   inset?: number; // margin when maximized
   spring?: { type?: "spring"; bounce?: number; duration?: number };
@@ -37,10 +37,10 @@ export default function useMacWindow({
     h: initialRect.h,
   });
   useMotionValueEvent(w, "change", (val) =>
-    setWinSize((s) => (s.w === val ? s : { ...s, w: val }))
+    setWinSize((s) => (s.w === val ? s : { ...s, w: val })),
   );
   useMotionValueEvent(h, "change", (val) =>
-    setWinSize((s) => (s.h === val ? s : { ...s, h: val }))
+    setWinSize((s) => (s.h === val ? s : { ...s, h: val })),
   );
 
   // container size
