@@ -24,6 +24,28 @@ type VideoState = {
   currentTime: number;
   setCurrentTime: (currentTime: number) => void;
 
+  // Volume
+  volume: number;
+  setVolume: (volume: number) => void;
+  toggleMute: () => void;
+
+  // Playback rate
+  playbackRate: number;
+  setPlaybackRate: (rate: number) => void;
+
+  // Fullscreen
+  isFullscreen: boolean;
+  setIsFullscreen: (isFullscreen: boolean) => void;
+  toggleFullscreen: () => void;
+
+  // Buffered
+  buffered: number;
+  setBuffered: (buffered: number) => void;
+
+  // Error
+  error: string | null;
+  setError: (error: string | null) => void;
+
   // Actions
   play: () => Promise<void>;
   pause: () => void;
@@ -88,6 +110,77 @@ const useVideoControls = create<VideoState>((set, get) => ({
     set({
       currentTime,
     }),
+
+  // Volume
+  volume: 1,
+
+  setVolume: (volume) => {
+    const video = get().videoElement;
+
+    if (!video) return;
+
+    video.volume = volume;
+
+    set({ volume });
+  },
+
+  toggleMute: () => {
+    const { videoElement, volume } = get();
+
+    if (!videoElement) return;
+
+    const newVolume = volume > 0 ? 0 : 1;
+
+    videoElement.volume = newVolume;
+
+    set({ volume: newVolume });
+  },
+
+  // Playback rate
+  playbackRate: 1,
+
+  setPlaybackRate: (rate) => {
+    const video = get().videoElement;
+
+    if (!video) return;
+
+    video.playbackRate = rate;
+
+    set({ playbackRate: rate });
+  },
+
+  // Fullscreen
+  isFullscreen: false,
+
+  setIsFullscreen: (isFullscreen) => set({ isFullscreen }),
+
+  toggleFullscreen: () => {
+    const { videoElement, isFullscreen } = get();
+
+    if (!videoElement) return;
+
+    if (!isFullscreen) {
+      if (videoElement.requestFullscreen) {
+        videoElement.requestFullscreen();
+      }
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      }
+    }
+
+    set({ isFullscreen: !isFullscreen });
+  },
+
+  // Buffered
+  buffered: 0,
+
+  setBuffered: (buffered) => set({ buffered }),
+
+  // Error
+  error: null,
+
+  setError: (error) => set({ error }),
 
   // controls
   play: async () => {
