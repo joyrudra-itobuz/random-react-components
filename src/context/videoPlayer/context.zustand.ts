@@ -1,7 +1,12 @@
 import { create } from "zustand";
 
+const CONTROLS_AUTO_HIDE_MS = 2500;
+let hideControlsTimer: ReturnType<typeof setTimeout> | null = null;
+
 type VideoState = {
   videos: string[];
+  videoTitles: string[];
+  videoCaptions: string[];
   currentVideoIndex: number;
 
   nextVideo: () => void;
@@ -14,6 +19,11 @@ type VideoState = {
   // UI state
   isPlaying: boolean;
   setIsPlaying: (isPlaying: boolean) => void;
+
+  // Chrome (controls overlay) auto-hide
+  areControlsVisible: boolean;
+  wakeControls: () => void;
+  hideControlsNow: () => void;
 
   progress: number;
   setProgress: (progress: number) => void;
@@ -38,6 +48,19 @@ type VideoState = {
   setIsFullscreen: (isFullscreen: boolean) => void;
   toggleFullscreen: () => void;
 
+  // Theater mode
+  isTheaterMode: boolean;
+  toggleTheaterMode: () => void;
+
+  // Captions
+  isCaptionsOn: boolean;
+  toggleCaptions: () => void;
+
+  // Picture-in-picture
+  isPipActive: boolean;
+  setIsPipActive: (isPipActive: boolean) => void;
+  togglePip: () => void;
+
   // Buffered
   buffered: number;
   setBuffered: (buffered: number) => void;
@@ -60,7 +83,38 @@ const useVideoControls = create<VideoState>((set, get) => ({
     "/video/Mountains_3.mp4",
   ],
 
+  videoTitles: [
+    "Sunrise Over the Northern Ridgeline",
+    "Snowfall Across the High Peaks",
+    "Pine Valley in the Morning Mist",
+  ],
+
+  videoCaptions: [
+    "/video/Mountains_1.vtt",
+    "/video/Mountains_2.vtt",
+    "/video/Mountains_3.vtt",
+  ],
+
   currentVideoIndex: 0,
+
+  // Chrome (controls overlay) auto-hide
+  areControlsVisible: true,
+
+  wakeControls: () => {
+    if (hideControlsTimer) clearTimeout(hideControlsTimer);
+    set({ areControlsVisible: true });
+    if (get().isPlaying) {
+      hideControlsTimer = setTimeout(
+        () => set({ areControlsVisible: false }),
+        CONTROLS_AUTO_HIDE_MS,
+      );
+    }
+  },
+
+  hideControlsNow: () => {
+    if (hideControlsTimer) clearTimeout(hideControlsTimer);
+    if (get().isPlaying) set({ areControlsVisible: false });
+  },
 
   nextVideo: () =>
     set((state) => ({
@@ -85,10 +139,19 @@ const useVideoControls = create<VideoState>((set, get) => ({
   // state
   isPlaying: false,
 
-  setIsPlaying: (isPlaying) =>
-    set({
-      isPlaying,
-    }),
+  setIsPlaying: (isPlaying) => {
+    if (hideControlsTimer) clearTimeout(hideControlsTimer);
+
+    if (isPlaying) {
+      hideControlsTimer = setTimeout(
+        () => set({ areControlsVisible: false }),
+        CONTROLS_AUTO_HIDE_MS,
+      );
+      set({ isPlaying });
+    } else {
+      set({ isPlaying, areControlsVisible: true });
+    }
+  },
 
   progress: 0,
 
@@ -170,6 +233,33 @@ const useVideoControls = create<VideoState>((set, get) => ({
     }
 
     set({ isFullscreen: !isFullscreen });
+  },
+
+  // Theater mode
+  isTheaterMode: false,
+
+  toggleTheaterMode: () => set((state) => ({ isTheaterMode: !state.isTheaterMode })),
+
+  // Captions
+  isCaptionsOn: false,
+
+  toggleCaptions: () => set((state) => ({ isCaptionsOn: !state.isCaptionsOn })),
+
+  // Picture-in-picture
+  isPipActive: false,
+
+  setIsPipActive: (isPipActive) => set({ isPipActive }),
+
+  togglePip: async () => {
+    const { videoElement, isPipActive } = get();
+
+    if (!videoElement || !document.pictureInPictureEnabled) return;
+
+    if (isPipActive) {
+      await document.exitPictureInPicture();
+    } else {
+      await videoElement.requestPictureInPicture();
+    }
   },
 
   // Buffered
