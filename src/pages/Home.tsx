@@ -17,6 +17,10 @@ const routes = [
     name: "Music Player",
     path: "/music-player",
   },
+  {
+    name: "Video Player",
+    path: "/video-player",
+  },
 ];
 
 export default function Home() {
